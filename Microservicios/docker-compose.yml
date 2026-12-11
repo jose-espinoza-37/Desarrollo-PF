@@ -1,0 +1,164 @@
+               (estado)      docker compose down   (detener)
+services:
+
+
+  postgres-seguridad:
+    image: postgres:18-alpine
+    container_name: postgres-seguridad
+    ports:
+      - "5433:5432"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=db_seguridad
+    volumes:
+      - pgdata-seguridad:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d db_seguridad"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  postgres-socios:
+    image: postgres:18-alpine
+    container_name: postgres-socios
+    ports:
+      - "5434:5432"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=db_socios
+    volumes:
+      - pgdata-socios:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d db_socios"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  postgres-embarcaciones:
+    image: postgres:18-alpine
+    container_name: postgres-embarcaciones
+    ports:
+      - "5435:5432"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=db_embarcaciones
+    volumes:
+      - pgdata-embarcaciones:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d db_embarcaciones"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ---------- Infraestructura ----------
+  ms-config:
+    build: ./ms-config
+    image: nautica/ms-config:1.0
+    container_name: ms-config
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
+    ports:
+      - "8888:8888"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8888/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+
+  ms-eureka:
+    build: ./ms-eureka
+    image: nautica/ms-eureka:1.0
+    container_name: ms-eureka
+    ports:
+      - "8761:8761"
+    environment:
+      SPRING_CONFIG_IMPORT: optional:configserver:http://ms-config:8888
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
+    depends_on:
+      ms-config:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8761/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+
+
+  ms-seguridad:
+    build: ./ms-seguridad
+    image: nautica/ms-seguridad:1.0
+    container_name: ms-seguridad
+    ports:
+      - "8081:8081"
+    environment: &negocio
+      SPRING_CONFIG_IMPORT: optional:configserver:http://ms-config:8888
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
+      EUREKA_URL: http://ms-eureka:8761/eureka
+      DB_URL: jdbc:postgresql://postgres-seguridad:5432/db_seguridad
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      postgres-seguridad:
+        condition: service_healthy
+      ms-eureka:
+        condition: service_healthy
+
+  ms-socios:
+    build: ./ms-socios
+    image: nautica/ms-socios:1.0
+    container_name: ms-socios
+    ports:
+      - "8082:8082"
+    environment:
+      <<: *negocio
+      DB_URL: jdbc:postgresql://postgres-socios:5432/db_socios
+    depends_on:
+      postgres-socios:
+        condition: service_healthy
+      ms-eureka:
+        condition: service_healthy
+
+  ms-embarcaciones:
+    build: ./ms-embarcaciones
+    image: nautica/ms-embarcaciones:1.0
+    container_name: ms-embarcaciones
+    ports:
+      - "8083:8083"
+    environment:
+      <<: *negocio
+      DB_URL: jdbc:postgresql://postgres-embarcaciones:5432/db_embarcaciones
+    depends_on:
+      postgres-embarcaciones:
+        condition: service_healthy
+      ms-eureka:
+        condition: service_healthy
+
+ 
+  ms-gateway:
+    build: ./ms-gateway
+    image: nautica/ms-gateway:1.0
+    container_name: ms-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_CONFIG_IMPORT: optional:configserver:http://ms-config:8888
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
+      EUREKA_URL: http://ms-eureka:8761/eureka
+    depends_on:
+      ms-eureka:
+        condition: service_healthy
+      ms-seguridad:
+        condition: service_started
+      ms-socios:
+        condition: service_started
+      ms-embarcaciones:
+        condition: service_started
+
+volumes:
+  pgdata-seguridad:
+  pgdata-socios:
+  pgdata-embarcaciones:
