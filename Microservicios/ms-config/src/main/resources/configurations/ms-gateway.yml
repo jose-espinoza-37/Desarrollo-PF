@@ -1,0 +1,60 @@
+server:
+  port: 8080
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          # Marca las peticiones que pasan por el Gateway (los microservicios rechazan las directas)
+          default-filters:
+            - AddRequestHeader=X-Gateway-Request, true
+          discovery:
+            locator:
+              enabled: true
+          # CORS en un solo lugar: el frontend Angular solo conoce al Gateway
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowed-origin-patterns: ${CORS_ORIGINS:http://localhost:*}
+                allowed-methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
+                allowed-headers: "*"
+                exposed-headers: Content-Disposition
+                allow-credentials: true
+          routes:
+            - id: seguridad
+              uri: lb://ms-seguridad
+              predicates:
+                - Path=/api/auth/**,/api/usuarios/**,/api/auditoria/**
+            - id: socios
+              uri: lb://ms-socios
+              predicates:
+                - Path=/api/solicitudes/**,/api/dashboard/**,/api/catalogos/estados,/api/catalogos/clasificaciones
+            - id: embarcaciones
+              uri: lb://ms-embarcaciones
+              predicates:
+                - Path=/api/embarcaciones/**,/api/radas/**,/api/catalogos/tipos-embarcacion,/api/catalogos/estados-embarcacion
+eureka:
+  instance:
+    prefer-ip-address: true
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,beans
+  endpoint:
+    health:
+      show-details: always
+  info:
+    env:
+      enabled: true
+info:
+  app:
+    name: ${spring.application.name}
+    description: "API Gateway - punto de entrada unico del sistema"
+    version: 1.0.0
