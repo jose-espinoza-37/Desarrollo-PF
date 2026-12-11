@@ -4,6 +4,8 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
+    "start:ms": "ng serve --configuration microservicios",
+    "start:k8s": "ng serve --configuration k8s",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"

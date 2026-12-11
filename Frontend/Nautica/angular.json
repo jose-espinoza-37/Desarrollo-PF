@@ -72,6 +72,28 @@
                   "with": "src/environments/environment.development.ts"
                 }
               ]
+            },
+            "microservicios": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.microservicios.ts"
+                }
+              ]
+            },
+            "k8s": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.k8s.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -84,6 +106,12 @@
             },
             "development": {
               "buildTarget": "Nautica:build:development"
+            },
+            "microservicios": {
+              "buildTarget": "Nautica:build:microservicios"
+            },
+            "k8s": {
+              "buildTarget": "Nautica:build:k8s"
             }
           },
           "defaultConfiguration": "development"
