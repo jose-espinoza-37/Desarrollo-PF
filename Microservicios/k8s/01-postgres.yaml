@@ -1,0 +1,167 @@
+# Base de datos de ms-seguridad (aislada)
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-seguridad-data
+  namespace: nautica
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres-seguridad
+  namespace: nautica
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: postgres-seguridad }
+  template:
+    metadata:
+      labels: { app: postgres-seguridad }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:18-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - { name: POSTGRES_USER, value: postgres }
+            - { name: POSTGRES_PASSWORD, value: postgres }
+            - { name: POSTGRES_DB, value: db_seguridad }
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres", "-d", "db_seguridad"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: postgres-seguridad-data }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-seguridad
+  namespace: nautica
+spec:
+  selector: { app: postgres-seguridad }
+  ports:
+    - port: 5432
+      targetPort: 5432
+---
+# Base de datos de ms-socios (aislada)
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-socios-data
+  namespace: nautica
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres-socios
+  namespace: nautica
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: postgres-socios }
+  template:
+    metadata:
+      labels: { app: postgres-socios }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:18-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - { name: POSTGRES_USER, value: postgres }
+            - { name: POSTGRES_PASSWORD, value: postgres }
+            - { name: POSTGRES_DB, value: db_socios }
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres", "-d", "db_socios"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: postgres-socios-data }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-socios
+  namespace: nautica
+spec:
+  selector: { app: postgres-socios }
+  ports:
+    - port: 5432
+      targetPort: 5432
+---
+# Base de datos de ms-embarcaciones (aislada)
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-embarcaciones-data
+  namespace: nautica
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres-embarcaciones
+  namespace: nautica
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: postgres-embarcaciones }
+  template:
+    metadata:
+      labels: { app: postgres-embarcaciones }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:18-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - { name: POSTGRES_USER, value: postgres }
+            - { name: POSTGRES_PASSWORD, value: postgres }
+            - { name: POSTGRES_DB, value: db_embarcaciones }
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres", "-d", "db_embarcaciones"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: postgres-embarcaciones-data }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-embarcaciones
+  namespace: nautica
+spec:
+  selector: { app: postgres-embarcaciones }
+  ports:
+    - port: 5432
+      targetPort: 5432
